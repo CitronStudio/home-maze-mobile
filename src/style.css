@@ -1,0 +1,197 @@
+:root {
+  --paper: #f3eedf;
+  --ink: #2f2a22;
+  --ink-soft: #6b6153;
+  --accent: #b4442c;
+  --wood: #6b4526;
+  --panel: rgba(28, 24, 19, 0.88);
+  --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  --gothic: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Meiryo", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0b09; color: #f2ead8; font-family: var(--gothic); }
+#app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+button { font: inherit; cursor: pointer; }
+
+/* ── HUD ── */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 96px; background: linear-gradient(rgba(10,8,6,.55), transparent); }
+#roomInfo { position: absolute; left: 20px; top: 16px; font-family: var(--mincho); font-size: 22px; text-shadow: 0 1px 4px rgba(0,0,0,.7); display: flex; gap: 10px; align-items: baseline; transition: opacity .4s; }
+#floorLabel { font-family: var(--gothic); font-size: 13px; font-weight: 700; padding: 2px 7px; border: 1px solid rgba(242,234,216,.7); border-radius: 3px; }
+#objective { position: absolute; left: 20px; top: 52px; font-size: 13px; color: rgba(242,234,216,.8); text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+#runInfo { position: absolute; right: 20px; top: 14px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+#timer { font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+#seedInfo { font-size: 12px; color: rgba(242,234,216,.7); }
+#crosshair { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 2px rgba(0,0,0,.8); }
+#prompt { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); font-size: 15px; padding: 5px 12px; background: rgba(20,16,12,.55); border-radius: 4px; white-space: nowrap; }
+#prompt:empty { display: none; }
+#toast { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); max-width: min(720px, 90vw); text-align: center; padding: 6px 18px; border-radius: 6px; background: rgba(12,10,8,.45); font-family: var(--mincho); font-size: 20px; line-height: 1.6; text-shadow: 0 1px 6px rgba(0,0,0,.9); opacity: 0; transition: opacity .5s; }
+#toast.show { opacity: 1; }
+#minimap { position: absolute; right: 18px; bottom: 18px; width: clamp(130px, 26vmin, 240px); height: clamp(130px, 26vmin, 240px); border-radius: 6px; border: 2px solid rgba(60,45,30,.9); box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+#keyHint { position: absolute; left: 20px; bottom: 14px; font-size: 12px; color: rgba(242,234,216,.75); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+#fade { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+
+/* ── 全画面マップ ── */
+.overlay { position: fixed; inset: 0; }
+#mapFull { background: rgba(14,11,8,.82); display: flex; flex-direction: column; padding: 24px; gap: 10px; pointer-events: none; }
+#mapFull canvas { flex: 1; width: 100%; min-height: 0; border-radius: 6px; box-shadow: 0 8px 40px rgba(0,0,0,.6); border: 2px solid #4a3828; }
+.mapHead { display: flex; align-items: center; gap: 18px; }
+.mapTitle { font-family: var(--mincho); font-size: 26px; }
+#floorTabs { display: flex; gap: 6px; }
+#floorTabs span { padding: 3px 12px; border: 1px solid rgba(242,234,216,.5); border-radius: 3px; font-weight: 700; font-size: 14px; color: rgba(242,234,216,.6); }
+#floorTabs span.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+#mapStats { margin-left: auto; font-size: 14px; color: rgba(242,234,216,.85); }
+.mapFoot { font-size: 12px; color: rgba(242,234,216,.75); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.legend { display: inline-block; width: 26px; height: 0; border-top: 2px solid var(--accent); margin-left: 10px; }
+.legend.dashed { border-top-style: dashed; }
+.legend.twisted { border-top-color: rgba(150,40,120,.95); border-top-style: dashed; }
+
+/* ── 画面（タイトル・一時停止・設定・リザルト） ── */
+.screen { display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(40,30,20,.75), rgba(8,6,4,.95)); overflow: auto; padding: 16px; }
+#title { background: radial-gradient(ellipse at 50% 35%, #3b2b1c 0%, #15100b 60%, #070504 100%); }
+.titleBox { width: min(560px, 100%); text-align: center; }
+.logo { font-family: var(--mincho); font-size: clamp(48px, 10vw, 84px); letter-spacing: .18em; font-weight: 700; color: var(--paper); text-shadow: 0 0 30px rgba(255,200,120,.25); line-height: 1.05; }
+.logo em { display: block; font-style: normal; font-family: var(--gothic); font-size: .18em; letter-spacing: .3em; color: rgba(242,234,216,.55); margin-top: 6px; }
+.logo span { display: block; font-size: .62em; letter-spacing: .5em; margin-right: -.5em; color: #d8b98a; }
+.tagline { margin: 14px 0 26px; font-family: var(--mincho); color: rgba(242,234,216,.8); font-size: 16px; }
+.form { text-align: left; display: grid; gap: 8px; margin-bottom: 20px; }
+.form label { font-size: 13px; color: rgba(242,234,216,.7); margin-top: 6px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg button { background: rgba(242,234,216,.06); color: #f2ead8; border: 1px solid rgba(242,234,216,.25); border-radius: 4px; padding: 9px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.seg button small { font-size: 11px; color: rgba(242,234,216,.55); }
+.seg button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.seg button.on small { color: var(--ink-soft); }
+.seedRow { display: flex; gap: 6px; }
+#seedInput { flex: 1; min-width: 0; padding: 10px 12px; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; background: rgba(0,0,0,.35); color: #f2ead8; border: 1px solid rgba(242,234,216,.3); border-radius: 4px; outline: none; }
+#seedInput:focus { border-color: #d8b98a; }
+.primary { background: var(--accent); color: #fff; border: none; padding: 13px 34px; font-size: 18px; border-radius: 4px; letter-spacing: .1em; box-shadow: 0 4px 16px rgba(180,68,44,.35); }
+.primary:hover { filter: brightness(1.1); }
+.panel button, .ghost { background: rgba(242,234,216,.08); color: #f2ead8; border: 1px solid rgba(242,234,216,.28); padding: 9px 18px; border-radius: 4px; }
+.panel button.primary { background: var(--accent); border: none; }
+.ghost:hover, .panel button:hover { background: rgba(242,234,216,.16); }
+.titleLinks { margin-top: 12px; }
+.controls { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 14px; text-align: left; font-size: 13px; color: rgba(242,234,216,.75); }
+kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3px; border: 1px solid rgba(242,234,216,.4); border-bottom-width: 2px; border-radius: 3px; font-family: var(--gothic); font-size: 12px; text-align: center; }
+.fine { margin-top: 14px; font-size: 11px; color: rgba(242,234,216,.45); }
+
+.panel { background: var(--panel); border: 1px solid rgba(242,234,216,.15); border-radius: 8px; padding: 26px 30px; display: flex; flex-direction: column; gap: 10px; width: min(380px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.panel.wide { width: min(640px, 100%); }
+#result .panel.wide { width: min(980px, 100%); }
+.panel h2 { margin: 0 0 4px; font-family: var(--mincho); font-weight: 600; font-size: 26px; text-align: center; }
+.sub { text-align: center; color: rgba(242,234,216,.7); font-size: 14px; margin-bottom: 6px; }
+.setRow { display: grid; grid-template-columns: 1fr 180px 48px; align-items: center; gap: 10px; font-size: 14px; }
+.setRow input[type=checkbox] { justify-self: start; width: 18px; height: 18px; }
+.setRow .hint { font-size: 11px; color: rgba(242,234,216,.5); }
+.setRow output { font-variant-numeric: tabular-nums; text-align: right; color: #d8b98a; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.stat { background: rgba(242,234,216,.06); border-radius: 5px; padding: 10px; text-align: center; }
+.stat b { display: block; font-size: 22px; color: #f2ead8; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: rgba(242,234,216,.6); }
+#resultMaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+#resultMaps figure { margin: 0; }
+#resultMaps figcaption { font-size: 12px; color: rgba(242,234,216,.7); margin-bottom: 3px; display: flex; justify-content: space-between; }
+#resultMaps figcaption span { color: rgba(242,234,216,.45); }
+#resultMaps canvas { cursor: zoom-in; }
+.mapLegend { font-size: 12px; color: rgba(242,234,216,.75); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sw { display: inline-block; width: 16px; height: 11px; border: 1px solid #2f2a22; margin: 0 4px 0 6px; vertical-align: -1px; }
+.sw.seen { background: #e3ecc8; }
+.sw.unseen { background: #e3dfd3; }
+#mapViewer { background: rgba(14,11,8,.92); display: flex; flex-direction: column; padding: 18px 24px; gap: 10px; z-index: 20; }
+#viewerCanvas { flex: 1; width: 100%; min-height: 0; border-radius: 6px; border: 2px solid #4a3828; box-shadow: 0 8px 40px rgba(0,0,0,.6); background: #f3eedf; }
+.viewerHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#viewerTabs { display: flex; gap: 6px; }
+#viewerTabs button, .viewerBtns button { background: rgba(242,234,216,.08); color: #f2ead8; border: 1px solid rgba(242,234,216,.35); padding: 6px 14px; border-radius: 4px; }
+#viewerTabs button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.viewerBtns { margin-left: auto; display: flex; gap: 8px; }
+.viewerBtns button.primary { background: var(--accent); border: none; font-size: 15px; padding: 6px 18px; }
+.mapFoot .sw { margin-left: 0; }
+#resultMaps canvas { width: 100%; height: auto; border-radius: 5px; border: 2px solid #4a3828; display: block; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8,6,4,.85); font-family: var(--mincho); font-size: 22px; letter-spacing: .2em; }
+.btnRow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .setRow { grid-template-columns: 1fr 1fr 40px; }
+}
+
+.seg5 { grid-template-columns: repeat(5, 1fr); }
+.seg5 button { padding: 7px 4px; }
+.corrHint { margin-left: 10px; font-size: 11px; color: rgba(242,234,216,.55); }
+.setRow select { background: rgba(242,234,216,.08); color: #f2ead8; border: 1px solid rgba(242,234,216,.3); border-radius: 4px; padding: 4px 6px; font: inherit; }
+.setRow select option { color: #222; }
+
+/* ───────── スマホ（縦持ち）のタッチ操作 ───────── */
+.touchOnly { display: none !important; }
+html.touch .kbOnly { display: none !important; }
+html.touch .touchOnly { display: revert !important; }
+html.touch div.touchOnly, html.touch .controls.touchOnly { display: grid !important; }
+html.touch em.touchOnly { display: block !important; }
+
+html.touch, html.touch body { overscroll-behavior: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html.touch #seedInput { -webkit-user-select: text; user-select: text; }
+
+#touch { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+#touch > * { pointer-events: auto; touch-action: none; }
+#lookPad { position: absolute; inset: 0; }
+#touch.mapOpen #lookPad, #touch.mapOpen #tTop { display: none; }
+#touch button { font-family: var(--gothic); color: #f2ead8; -webkit-user-select: none; user-select: none; }
+
+#tTop { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: 8px; }
+#tTop button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: rgba(20,16,12,.5); border: 1px solid rgba(242,234,216,.35); }
+
+#stickZone { position: absolute; left: 0; bottom: 0; width: 52vw; height: min(44vh, 330px); }
+#stick { position: absolute; left: calc(env(safe-area-inset-left) + 28px); bottom: calc(env(safe-area-inset-bottom) + 40px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, rgba(242,234,216,.06) 0 55%, rgba(242,234,216,.14) 56% 100%); border: 2px solid rgba(242,234,216,.4); pointer-events: none; }
+#stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(242,234,216,.55); border: 2px solid rgba(255,255,255,.75); box-shadow: 0 2px 10px rgba(0,0,0,.45); will-change: transform; }
+#stick.active { border-color: rgba(242,234,216,.7); }
+#stick.active #stickKnob { background: rgba(242,234,216,.8); }
+#stick.sprint { border-color: #d8b98a; }
+#stick.sprint #stickKnob { background: #d8b98a; }
+
+#tAct, #tJump { position: absolute; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 2px solid rgba(242,234,216,.45); background: rgba(20,16,12,.42); font-weight: 700; }
+#tAct { right: calc(env(safe-area-inset-right) + 22px); bottom: calc(env(safe-area-inset-bottom) + 44px); width: 92px; height: 92px; font-size: 16px; opacity: .6; }
+#tAct.ready { opacity: 1; background: rgba(180,68,44,.82); border-color: #f2ead8; box-shadow: 0 0 18px rgba(180,68,44,.6); }
+#tJump { right: calc(env(safe-area-inset-right) + 128px); bottom: calc(env(safe-area-inset-bottom) + 24px); width: 68px; height: 68px; font-size: 13px; }
+#tAct.down, #tJump.down { transform: scale(.93); filter: brightness(1.25); }
+
+/* HUD を縦長の画面に合わせる */
+html.touch #hud::before { height: calc(env(safe-area-inset-top) + 120px); }
+html.touch #roomInfo { left: calc(env(safe-area-inset-left) + 14px); top: calc(env(safe-area-inset-top) + 12px); font-size: 19px; max-width: calc(100vw - 150px); }
+html.touch #objective { left: calc(env(safe-area-inset-left) + 14px); top: calc(env(safe-area-inset-top) + 44px); font-size: 11px; }
+html.touch #runInfo { right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 58px); }
+html.touch #timer { font-size: 17px; }
+html.touch #seedInfo { font-size: 10px; }
+html.touch #minimap { right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 104px); bottom: auto; width: 112px; height: 112px; }
+html.touch #prompt { font-size: 14px; }
+html.touch #toast { bottom: calc(env(safe-area-inset-bottom) + 190px); font-size: 16px; max-width: 92vw; padding: 6px 12px; }
+
+/* 見取り図（全画面） */
+html.touch #mapFull { pointer-events: auto; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 190px); gap: 8px; }
+html.touch .mapHead { flex-wrap: wrap; gap: 10px; }
+html.touch .mapTitle { font-size: 20px; }
+html.touch #floorTabs span { padding: 8px 16px; font-size: 15px; }
+html.touch #mapStats { font-size: 12px; }
+html.touch #tMapClose { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: 12px; background: var(--accent); color: #fff; border: none; border-radius: 4px; padding: 9px 18px; font-size: 15px; }
+
+/* メニュー画面 */
+html.touch .screen { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px); align-items: start; }
+html.touch .controls { grid-template-columns: 1fr; font-size: 13px; gap: 6px; }
+html.touch .controls b { color: #d8b98a; font-weight: 700; margin-right: 4px; }
+html.touch .controls .tip { margin-top: 6px; font-size: 11px; color: rgba(242,234,216,.5); line-height: 1.6; }
+html.touch .panel { padding: 20px 16px; }
+html.touch .panel button { padding: 12px 18px; }
+html.touch .setRow { grid-template-columns: 1fr 1fr 44px; min-height: 40px; }
+html.touch .setRow input[type=checkbox] { width: 24px; height: 24px; }
+html.touch #mapViewer { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px); }
+html.touch .viewerBtns { margin-left: 0; flex-wrap: wrap; }
+html.touch .screen { overflow-x: hidden; }
+html.touch .logo span { margin-right: 0; letter-spacing: .4em; padding-left: .4em; }
+html.touch #toast { left: 4vw; right: 4vw; width: fit-content; max-width: none; margin: 0 auto; transform: none; }
+html.touch .mapHead { padding-right: 86px; row-gap: 4px; }
+html.touch #mapStats { margin-left: 0; flex-basis: 100%; }
+html.touch #resultMaps { grid-template-columns: minmax(0, 1fr); }
+html.touch .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.touch .panel { min-width: 0; max-width: 100%; }
+html.touch #result .panel.wide { width: 100%; }
+html.touch .setRow .hint { display: none; }
+html.touch .setRow { grid-template-columns: 7.5em minmax(0, 1fr) 44px; }

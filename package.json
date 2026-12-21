@@ -1,0 +1,24 @@
+{
+  "name": "home-maze-mobile",
+  "version": "3.1.0",
+  "description": "HOME MAZE v3 - 迷宮のように広がる日本家屋を歩いて脱出する一人称ゲーム",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "deploy": "npm test && npm run build && node scripts/deploy.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  },
+  "private": true
+}
