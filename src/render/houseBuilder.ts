@@ -50,6 +50,8 @@ export interface DoorObj {
   panels: { obj: THREE.Object3D; base: THREE.Vector3; slide: THREE.Vector3; baseRot: number; swing: number }[];
   collider: Box;
   point: THREE.Vector3;
+  /** 開き戸の swing を作ったときの開く先の部屋。door.swingInto がこれと違えば逆向きに開く */
+  swingRoom0: number;
 }
 
 export interface Built {
@@ -451,7 +453,7 @@ function buildDoor(batch: Batch, house: House, d: Door): DoorObj {
   const L = d.line * U;
   const s0 = d.along * U + HT, s1 = (d.along + d.span) * U - HT;
   if (d.kind === 'open') {
-    return { door: d, open: true, openT: 1, panels: [], collider: wb(o, s0, s1, L - HT, L + HT, base, base), point: new THREE.Vector3(...pt(o, (s0 + s1) / 2, base + 1.0, L)) };
+    return { door: d, open: true, openT: 1, panels: [], swingRoom0: d.swingInto, collider: wb(o, s0, s1, L - HT, L + HT, base, base), point: new THREE.Vector3(...pt(o, (s0 + s1) / 2, base + 1.0, L)) };
   }
   const ra = house.rooms[d.a], rb = house.rooms[d.b];
   const waDoor = d.kind === 'fusuma' || (waLike(ra) && waLike(rb));
@@ -566,7 +568,7 @@ function buildDoor(batch: Batch, house: House, d: Door): DoorObj {
     }
   }
   return {
-    door: d, open: false, openT: 0, panels,
+    door: d, open: false, openT: 0, panels, swingRoom0: d.swingInto,
     collider: wb(o, s0, s1, L - HT, L + HT, base, base + DOOR_H),
     point: new THREE.Vector3(...pt(o, (s0 + s1) / 2, base + 1.0, L)),
   };
@@ -588,8 +590,9 @@ export function updateDoor(d: DoorObj, dt: number): void {
   const target = d.open ? 1 : 0;
   if (d.openT !== target) d.openT = target > d.openT ? Math.min(1, d.openT + dt * 4) : Math.max(0, d.openT - dt * 4);
   const e = d.openT * d.openT * (3 - 2 * d.openT);
+  const dir = d.door.swingInto === d.swingRoom0 ? 1 : -1;
   for (const p of d.panels) {
-    if (p.swing) p.obj.rotation.y = p.baseRot + p.swing * e;
+    if (p.swing) p.obj.rotation.y = p.baseRot + p.swing * dir * e;
     else p.obj.position.copy(p.base).addScaledVector(p.slide, e);
   }
 }

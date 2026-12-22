@@ -420,6 +420,12 @@ export class Game {
       const c = d.collider, p = this.player.pos;
       if (p.x > c.minX - 0.3 && p.x < c.maxX + 0.3 && p.z > c.minZ - 0.3 && p.z < c.maxZ + 0.3) return;
     }
+    // 開き戸は、どちら側から開けても必ず向こう側（奥）へ開く。見取り図の開き方の線もこれに合わせて変わる
+    if (!d.open && d.door.kind === 'hinged') {
+      const here = this.currentRoom;
+      const far = here === d.door.a ? d.door.b : here === d.door.b ? d.door.a : d.door.swingInto;
+      d.door.swingInto = far;
+    }
     d.open = !d.open;
     if (d.door.kind === 'hinged') this.audio.hingeDoor(d.open);
     else this.audio.slideDoor(d.open);
