@@ -1,0 +1,16 @@
+{
+  "name": "HOME MAZE",
+  "short_name": "HOME MAZE",
+  "description": "迷宮のように広がる日本家屋を歩いて脱出する一人称ゲーム（スマホ縦持ち版）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#15100b",
+  "theme_color": "#15100b",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
