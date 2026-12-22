@@ -2,7 +2,8 @@
 //   左下のレバー：移動（倒した量で速さが変わり、前にいっぱいまで倒すとダッシュ）
 //   右下のボタン：調べる（開ける・閉める）／ジャンプ
 //   それ以外の場所をなぞる：視点移動
-//   右上のボタン：見取り図／一時停止
+//   右上の小さな地図をタップ：見取り図を拡大／右上のボタン：一時停止
+//   レバーは、最初にレバーの上を触ったときだけ反応する（なぞる操作の途中で誤って動かないように）
 // Pointer Events で実装しているので、PC でも ?touch=1 を付ければマウスで動作確認できる。
 
 import type { Input } from '../player/input';
@@ -13,6 +14,13 @@ const LOOK_K = 3.0;
 const STICK_R = 52;
 /** この量より倒すと動き始める */
 const DEAD = 0.12;
+
+/** 要素が見えていて、点 (x, y) がその矩形（各辺 pad だけ広げる）の中にあるか */
+function hitRect(el: HTMLElement, x: number, y: number, pad: number): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') return false;
+  return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+}
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -49,8 +57,15 @@ export class TouchControls {
 
     // ── 視点（ボタン・レバー以外の場所） ──
     const pad = $('lookPad');
+    const minimap = $('minimap');
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      // 小さな地図に触れたら見取り図を開く（地図は視点用の面の下にあるので、ここで位置を見て判定する）
+      if (hitRect(minimap, e.clientX, e.clientY, 8)) {
+        this.input.simulate('KeyM', true);
+        this.input.simulate('KeyM', false);
+        return;
+      }
       if (this.lookId !== -1) return;
       this.lookId = e.pointerId;
       this.lookX = e.clientX;
@@ -72,7 +87,6 @@ export class TouchControls {
     // ── ボタン ──
     this.holdButton(this.act, 'KeyE');
     this.holdButton($('tJump'), 'Space');
-    this.tapButton($('tMap'), () => this.input.simulate('KeyM', true), () => this.input.simulate('KeyM', false));
     this.tapButton($('tMapClose'), () => this.input.simulate('KeyM', true), () => this.input.simulate('KeyM', false));
     this.tapButton($('tPause'), onPause);
 

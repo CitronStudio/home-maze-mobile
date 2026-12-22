@@ -30,6 +30,28 @@ import { TouchControls } from './ui/touch';
 type State = 'title' | 'playing' | 'paused' | 'result';
 type Target = { type: 'door'; d: DoorObj } | { type: 'window'; point: THREE.Vector3 };
 
+/** 視線（o から向き d）が箱（各辺を pad だけ広げる）に当たるまでの距離。当たらなければ null */
+function rayBox(o: THREE.Vector3, d: THREE.Vector3, b: Box, pad: number): number | null {
+  let t0 = 0, t1 = Infinity;
+  const axes: [number, number, number, number][] = [
+    [o.x, d.x, b.minX - pad, b.maxX + pad],
+    [o.y, d.y, b.minY - pad, b.maxY + pad],
+    [o.z, d.z, b.minZ - pad, b.maxZ + pad],
+  ];
+  for (const [p, v, lo, hi] of axes) {
+    if (Math.abs(v) < 1e-9) {
+      if (p < lo || p > hi) return null;
+      continue;
+    }
+    let a = (lo - p) / v, c = (hi - p) / v;
+    if (a > c) [a, c] = [c, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, c);
+    if (t0 > t1) return null;
+  }
+  return t0;
+}
+
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい' };
 const WINDOW_LINES = [
   '窓は開かない。鍵がかかっているみたいだ。',
@@ -345,7 +367,7 @@ export class Game {
       this.flags.genkan = true;
       this.hud.toast('玄関だ！　あの戸を開ければ外に出られる。', 3.2, true);
     }
-    if (first && this.visited.size === 12) this.hud.toast(`どこまで行っても部屋が続いている……。見取り図（${IS_TOUCH ? '右上の地図ボタン' : 'M'}）を確かめよう。`, 3.5);
+    if (first && this.visited.size === 12) this.hud.toast(`どこまで行っても部屋が続いている……。見取り図（${IS_TOUCH ? '右上の小さな地図をタップ' : 'M'}）を確かめよう。`, 3.5);
   }
 
   // ───────── インタラクト ─────────
@@ -369,6 +391,14 @@ export class Game {
     const here = this.currentRoom;
     for (const d of this.built!.doors) {
       if (d.door.kind === 'open' || (d.door.a !== here && d.door.b !== here)) continue;
+      // 戸口（開口部の箱）に視線が当たっていれば、どれだけ近くても選ぶ。
+      // 中心点だけで判定すると、戸に張り付いたとき中心が視野の外（斜め下）に外れて選べなくなるため
+      const t = rayBox(eye, fwd, d.collider, 0.06);
+      if (t !== null && t < 2.1) {
+        const score = 2 - t * 0.1;
+        if (score > bestScore) { bestScore = score; best = { type: 'door', d }; }
+        continue;
+      }
       consider({ type: 'door', d }, d.point, 0.78);
     }
     for (const w of this.built!.windowPoints) {

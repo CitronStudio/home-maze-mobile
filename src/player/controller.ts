@@ -6,14 +6,16 @@ import { circleOverlaps, pushOut, type Box } from './collision';
 import type { Input } from './input';
 import type { Settings } from '../ui/settings';
 import { PLAYER_R } from '../world/constants';
+import { IS_TOUCH } from '../ui/device';
 
 const HEIGHT = 1.45;
 const EYE = 1.3;
 const STEP_H = 0.3;
 const GRAVITY = 17;
 const JUMP_V = 4.8;
-const WALK = 3.8;
-const SPRINT = 6.2;
+// スマホは画面が小さく速く感じるので、歩き・ダッシュとも約 2 割遅くする
+const WALK = IS_TOUCH ? 3.0 : 3.8;
+const SPRINT = IS_TOUCH ? 4.9 : 6.2;
 const ACCEL = 11;
 const AIR_ACCEL = 2.2;
 const FRICTION = 7;
